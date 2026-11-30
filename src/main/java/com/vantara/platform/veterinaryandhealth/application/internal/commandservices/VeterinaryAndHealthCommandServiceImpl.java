@@ -24,7 +24,25 @@ import com.vantara.platform.veterinaryandhealth.domain.repositories.MedicalRecor
 import com.vantara.platform.veterinaryandhealth.domain.repositories.MedicationRepository;
 import com.vantara.platform.veterinaryandhealth.domain.repositories.TreatmentRepository;
 import com.vantara.platform.veterinaryandhealth.domain.repositories.VaccineRepository;
+import com.vantara.platform.notifications.application.commands.CreateNotificationCommand;
+import com.vantara.platform.notifications.application.commandservices.NotificationCommandService;
+import com.vantara.platform.notifications.domain.model.valueobjects.NotificationContent;
+import com.vantara.platform.notifications.domain.model.valueobjects.NotificationType;
+import com.vantara.platform.notifications.domain.model.valueobjects.RecipientId;
+import com.vantara.platform.notifications.domain.model.valueobjects.RelatedEntity;
 
+import com.vantara.platform.livestockmanagement.interfaces.acl.LivestockContextFacade;
+
+import com.vantara.platform.veterinaryandhealth.application.queryservices.VeterinarianQueryService;
+import com.vantara.platform.veterinaryandhealth.domain.model.aggregates.IotCare;
+import com.vantara.platform.veterinaryandhealth.domain.model.commands.AssignIotCareCommand;
+import com.vantara.platform.veterinaryandhealth.domain.model.valueobjects.AnimalId;
+import com.vantara.platform.veterinaryandhealth.domain.model.valueobjects.AppointmentOrigin;
+import com.vantara.platform.veterinaryandhealth.domain.model.valueobjects.UserId;
+import com.vantara.platform.veterinaryandhealth.domain.repositories.IotCareRepository;
+
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,7 +65,10 @@ public class VeterinaryAndHealthCommandServiceImpl
     private final Clock clock;
     private final IamContextFacade iam;
     private final VeterinaryAuthorizationService authorization;
-
+    private final IotCareRepository iotCareRepository;
+    private final VeterinarianQueryService veterinarians;
+    private final LivestockContextFacade livestock;
+    private final NotificationCommandService notifications;
     public VeterinaryAndHealthCommandServiceImpl(
             AppointmentRepository appointments,
             AppointmentAnimalRepository appointmentAnimals,
@@ -57,7 +78,10 @@ public class VeterinaryAndHealthCommandServiceImpl
             VaccineRepository vaccines,
             Clock clock,
             IamContextFacade iam,
-            VeterinaryAuthorizationService authorization) {
+            VeterinaryAuthorizationService authorization, IotCareRepository iotCareRepository,
+            VeterinarianQueryService veterinarians,
+            LivestockContextFacade livestock,
+            NotificationCommandService notifications) {
 
         this.appointments = appointments;
         this.appointmentAnimals = appointmentAnimals;
@@ -68,6 +92,10 @@ public class VeterinaryAndHealthCommandServiceImpl
         this.clock = clock;
         this.iam = iam;
         this.authorization = authorization;
+        this.iotCareRepository = iotCareRepository;
+        this.veterinarians = veterinarians;
+        this.livestock = livestock;
+        this.notifications = notifications;
     }
 
     @Override
@@ -338,4 +366,107 @@ public class VeterinaryAndHealthCommandServiceImpl
     private String id() {
         return UUID.randomUUID().toString();
     }
+
+    @Override
+    public Result<IotCare, VeterinaryAndHealthCommandFailure> handle(
+            AssignIotCareCommand command) {
+
+        // 1. Lock the care record and verify ownership.
+        var careOptional = iotCareRepository.findByAnomalyIdAndRancherIdForUpdate(
+                command.anomalyId(),
+                command.rancherId()
+        );
+
+        if (careOptional.isEmpty()) {
+            return Result.failure(
+                    new VeterinaryAndHealthCommandFailure.IotCareNotFound(
+                            command.anomalyId()
+                    )
+            );
+        }
+
+        IotCare care = careOptional.orElseThrow();
+
+        // 2. Verify that the care is still pending.
+        if (!care.isPendingAssignment()) {
+            return Result.failure(
+                    new VeterinaryAndHealthCommandFailure.IotCareNotPending(
+                            command.anomalyId()
+                    )
+            );
+        }
+
+        // 3. Verify that the selected veterinarian is eligible.
+        boolean eligible = veterinarians.getAllVeterinarians()
+                .stream()
+                .anyMatch(v -> v.id().equals(command.veterinarianId()));
+
+        if (!eligible) {
+            return Result.failure(
+                    new VeterinaryAndHealthCommandFailure.VeterinarianNotEligible(
+                            command.veterinarianId()
+                    )
+            );
+        }
+
+        // 4. Verify that the animal still belongs to the rancher.
+        var animal = livestock.findAnimalById(care.getAnimalId())
+                .filter(a -> a.rancherId().equals(
+                        String.valueOf(command.rancherId())
+                ));
+
+        if (animal.isEmpty()) {
+            throw new AccessDeniedException(
+                    "Animal does not belong to the authenticated rancher"
+            );
+        }
+
+        // 5. Create the automatic IoT appointment.
+        String appointmentId = id();
+
+        String reason = "Atención veterinaria por anomalía IoT crítica";
+
+        Appointment appointment = Appointment.schedule(
+                appointmentId,
+                new UserId(command.rancherId()),
+                new UserId(command.veterinarianId()),
+                new UserId(command.rancherId()),
+                AppointmentOrigin.IOT,
+                LocalDateTime.ofInstant(care.getDetectedAt(), ZoneOffset.UTC),
+                reason,
+                clock.instant()
+        );
+
+        appointments.save(appointment);
+
+        // 6. Link the animal to the appointment.
+        var link = AppointmentAnimal.link(
+                id(),
+                appointmentId,
+                new AnimalId(care.getAnimalId())
+        );
+
+        appointmentAnimals.save(link);
+
+        // 7. Update the IoT care.
+        care.schedule(appointmentId);
+        IotCare savedCare = iotCareRepository.save(care);
+
+        // 8. Notify the assigned veterinarian.
+        notifications.handle(new CreateNotificationCommand(
+                new RecipientId(command.veterinarianId()),
+                NotificationType.HEALTH_ALERT,
+                new NotificationContent(
+                        "Nueva cita veterinaria IoT",
+                        "Se te ha asignado una atención veterinaria automática "
+                                + "por una anomalía crítica. Animal: "
+                                + care.getAnimalId()
+                                + ". Cita: " + appointmentId
+                ),
+                new RelatedEntity("Appointment", appointmentId)
+        ));
+
+        return Result.success(savedCare);
+    }
+
 }

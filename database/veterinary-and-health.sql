@@ -263,3 +263,27 @@ UNION ALL SELECT 'medical_records', COUNT(*) FROM medical_records
 UNION ALL SELECT 'medications', COUNT(*) FROM medications
 UNION ALL SELECT 'treatments', COUNT(*) FROM treatments
 UNION ALL SELECT 'vaccines', COUNT(*) FROM vaccines;
+
+
+-- ---------------------------------------------------------
+-- iot_care: seguimiento de atenciones veterinarias IoT
+-- ---------------------------------------------------------
+
+CREATE TABLE iot_care (
+                          anomaly_id      BIGINT       NOT NULL,
+                          animal_id       VARCHAR(36)  NOT NULL,
+                          rancher_id      BIGINT       NOT NULL,
+                          status          VARCHAR(32)  NOT NULL,
+                          appointment_id  VARCHAR(36)  NULL,
+                          detected_at     DATETIME(6)  NOT NULL,
+
+                          PRIMARY KEY (anomaly_id),
+
+                          CONSTRAINT uk_iot_care_appointment
+                              UNIQUE (appointment_id),
+
+                          INDEX idx_iot_care_rancher_status
+                              (rancher_id, status, detected_at)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;

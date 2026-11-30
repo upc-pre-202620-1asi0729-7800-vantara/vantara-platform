@@ -16,6 +16,8 @@ import com.vantara.platform.veterinaryandhealth.domain.model.queries.GetAppointm
 
 import java.util.List;
 import java.util.Optional;
+import com.vantara.platform.veterinaryandhealth.domain.model.aggregates.IotCare;
+import com.vantara.platform.veterinaryandhealth.domain.model.queries.GetPendingIotCareQuery;
 
 /**
  * Read-side contract of the veterinary and health use cases.
@@ -35,4 +37,6 @@ public interface VeterinaryAndHealthQueryService {
     List<Medication> handle(GetAllMedicationsQuery query);
 
     List<Vaccine> handle(GetAllVaccinesQuery query);
+
+    List<IotCare> handle(GetPendingIotCareQuery query);
 }

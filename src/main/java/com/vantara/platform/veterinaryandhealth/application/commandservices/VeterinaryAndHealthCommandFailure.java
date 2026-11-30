@@ -1,35 +1,43 @@
+
 package com.vantara.platform.veterinaryandhealth.application.commandservices;
 
 /**
- * Expected business failures returned by the veterinary and health command operations.
+ * Expected business failures returned by veterinary and health commands.
  */
 public sealed interface VeterinaryAndHealthCommandFailure
         permits VeterinaryAndHealthCommandFailure.AppointmentNotFound,
         VeterinaryAndHealthCommandFailure.MedicalRecordNotFound,
         VeterinaryAndHealthCommandFailure.MedicationNotFound,
-        VeterinaryAndHealthCommandFailure.InvalidAppointmentStatus {
+        VeterinaryAndHealthCommandFailure.InvalidAppointmentStatus,
+        VeterinaryAndHealthCommandFailure.IotCareNotFound,
+        VeterinaryAndHealthCommandFailure.IotCareNotPending,
+        VeterinaryAndHealthCommandFailure.VeterinarianNotEligible {
 
-    /**
-     * The referenced appointment does not exist.
-     */
-    record AppointmentNotFound(String appointmentId) implements VeterinaryAndHealthCommandFailure {
+    record AppointmentNotFound(String appointmentId)
+            implements VeterinaryAndHealthCommandFailure {
     }
 
-    /**
-     * The referenced clinical record does not exist.
-     */
-    record MedicalRecordNotFound(String medicalRecordId) implements VeterinaryAndHealthCommandFailure {
+    record MedicalRecordNotFound(String medicalRecordId)
+            implements VeterinaryAndHealthCommandFailure {
     }
 
-    /**
-     * The referenced medication does not exist in the catalog.
-     */
-    record MedicationNotFound(String medicationId) implements VeterinaryAndHealthCommandFailure {
+    record MedicationNotFound(String medicationId)
+            implements VeterinaryAndHealthCommandFailure {
     }
 
-    /**
-     * The requested change is not allowed for the current appointment status.
-     */
-    record InvalidAppointmentStatus(String detail) implements VeterinaryAndHealthCommandFailure {
+    record InvalidAppointmentStatus(String detail)
+            implements VeterinaryAndHealthCommandFailure {
+    }
+
+    record IotCareNotFound(Long anomalyId)
+            implements VeterinaryAndHealthCommandFailure {
+    }
+
+    record IotCareNotPending(Long anomalyId)
+            implements VeterinaryAndHealthCommandFailure {
+    }
+
+    record VeterinarianNotEligible(Long veterinarianId)
+            implements VeterinaryAndHealthCommandFailure {
     }
 }
