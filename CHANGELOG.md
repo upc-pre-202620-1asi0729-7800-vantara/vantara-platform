@@ -12,6 +12,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - `AnomalyDetectedIntegrationEvent` como punto de enganche para alertas y citas automáticas.
 - `VeterinaryContextFacade.listAnimalIdsAssignedTo`: el veterinario ve en IoT los animales de sus citas.
 - Al eliminar un animal en livestock se quita su collar.
+- Notificación `HEALTH_ALERT` al ganadero por cada episodio de anomalía IoT confirmado o escalado a crítico.
 - Bounded context IAM completo:
   - `infrastructure`: entidades JPA, converters, assemblers y adaptadores de repositorio con publicación de
     eventos de dominio; BCrypt, JWT (jjwt 0.12.6), seguridad stateless con Spring Security, adaptador de

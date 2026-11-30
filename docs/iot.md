@@ -15,9 +15,10 @@ Diseño completo y decisiones en `proyecto/PROMPT-IOT-BACKEND.md` (secciones 1.3
 - Las anomalías son **episodios**: abren tras 3 lecturas seguidas fuera de rango y se resuelven tras 3 dentro de rango.
   Un episodio puede escalar de `WARNING` a `CRITICAL`. Una anomalía crítica fuerza el volcado inmediato del intervalo.
 - Al confirmar un episodio (o al escalar a crítico) se publica `AnomalyDetectedIntegrationEvent`, punto de enganche para
-  la alerta al ganadero (Fase 9) y la cita automática (Fase 12). Esos flujos no están implementados aquí.
-  Decidido para la Fase 9: `HEALTH_ALERT` al ganadero dueño **también para advertencias** (un aviso por episodio confirmado
-  y otro si escala a crítico).
+  la cita automática (Fase 12, no implementada aquí).
+- **Alerta al ganadero (Fase 9):** `notifications` escucha el evento después del commit y crea un `HEALTH_ALERT` para el
+  ganadero dueño, **también para advertencias**: un aviso al confirmarse el episodio y otro si escala a crítico.
+  La notificación apunta al animal (`relatedEntity = Animal/<animalId>`); un fallo al notificar nunca deshace la anomalía.
 - Los episodios de anomalía **no se borran** (poco volumen, historial clínico); solo los resúmenes tienen retención.
 - Si livestock elimina un animal (`AnimalRemovedIntegrationEvent`), su collar se quita.
 
