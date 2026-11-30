@@ -167,3 +167,13 @@ promete coordinación completa de lecturas entre múltiples instancias.
 **Contrato:** `GET /api/v1/appointments` puede devolver el nuevo valor `IOT` en el campo `origin` existente, sin cambios
 estructurales. El origen `IOT` está reservado para citas automáticas y no se admite al crear una cita por POST. El cliente debe aceptar ese valor para identificarlo y mostrarlo; las notificaciones y la asociación de
 animales usan sus endpoints existentes. No se cambió el valor predeterminado de `IOT_SIMULATION_ENABLED`.
+
+### Migración del origen de citas en MySQL
+
+Para actualizar una base existente, usa la [migración de origen IoT](../database/migrations/2026-11-30-appointments-origin-iot.sql). El script de creación `database/veterinary-and-health.sql` recrea tablas y se reserva para instalaciones de demostración.
+
+1. Selecciona la base de VANTARA. Ejecuta `SELECT DATABASE(), VERSION(), @@version_comment` y `SHOW CREATE TABLE appointments`. Verifica MySQL 8.0.16 o superior, InnoDB y el `CHECK` de `origin`. Guarda la definición para comparar también la clave primaria y el `CHECK` de `status`.
+2. Desde la raíz del backend, ejecuta en modo batch el archivo con el cliente `mysql`, indicando la conexión y la base. Por ejemplo, en una shell con redirección de entrada, `mysql -u USUARIO -p vantara_platform < database/migrations/2026-11-30-appointments-origin-iot.sql`. La cuenta necesita permisos para alterar la tabla y crear, ejecutar y eliminar el procedimiento auxiliar.
+3. Compara el `SHOW CREATE TABLE` final con el inicial. Un único `ALTER TABLE` sustituye la comprobación de los dos orígenes anteriores por `ck_appointments_origin` con los tres valores. Una segunda ejecución reconoce esa definición y omite el `ALTER`.
+
+Si la comprobación previa señala una definición desconocida, revisa el esquema antes de continuar. Un fallo en modo batch puede dejar el procedimiento auxiliar. Verifica su definición con `SHOW CREATE PROCEDURE migrate_20261130_appointments_origin_iot` y, si corresponde a este archivo, retíralo con `DROP PROCEDURE migrate_20261130_appointments_origin_iot` antes de reintentar.

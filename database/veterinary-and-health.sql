@@ -54,7 +54,7 @@ CREATE TABLE appointments (
     cancellation_reason VARCHAR(255) NULL,
     created_at          DATE         NOT NULL,
     PRIMARY KEY (id),
-    CONSTRAINT ck_appointments_origin CHECK (origin IN ('RANCHER_REQUEST', 'TECHNICAL_VISIT')),
+    CONSTRAINT ck_appointments_origin CHECK (origin IN ('RANCHER_REQUEST', 'TECHNICAL_VISIT', 'IOT')),
     CONSTRAINT ck_appointments_status CHECK (status IN ('scheduled', 'completed', 'cancelled')),
     INDEX idx_appointments_rancher (rancher_id),
     INDEX idx_appointments_veterinarian_schedule (veterinarian_id, scheduled_at)
