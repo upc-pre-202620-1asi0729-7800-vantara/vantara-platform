@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
  *
  * <p>Translates the primitive records of {@link LivestockContextFacade} into {@link MonitoredAnimal} snapshots.</p>
  */
-@Service
+@Service("iotExternalLivestockService")
 public class ExternalLivestockService {
 
     private static final Comparator<MonitoredAnimal> BY_EAR_TAG =
