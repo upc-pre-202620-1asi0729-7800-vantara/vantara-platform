@@ -11,8 +11,8 @@ import java.util.List;
 public interface VeterinaryContextFacade {
 
     /**
-     * Lists the animals a veterinarian can see: those linked to an appointment assigned to the veterinarian that
-     * belong to the rancher of that appointment (same rule as the veterinary authorization).
+     * Lists the animals a veterinarian can see: those linked to a <b>scheduled</b> appointment assigned to the
+     * veterinarian that belong to the rancher of that appointment.
      *
      * @param veterinarianId IAM user id of the veterinarian
      * @return distinct animal ids, empty for an unknown veterinarian or one without appointments

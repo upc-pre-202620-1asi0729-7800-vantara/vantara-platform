@@ -10,8 +10,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
- * Implementation of {@link VeterinaryContextFacade}. Read only; it applies the same criteria as
- * {@code VeterinaryAuthorizationService.findAnimalsAccessibleToVeterinarian}.
+ * Implementation of {@link VeterinaryContextFacade}. Read only. Same link rules as
+ * {@code VeterinaryAuthorizationService.findAnimalsAccessibleToVeterinarian}, but only scheduled appointments count:
+ * a cancelled or completed appointment no longer gives access to the animal.
  */
 @Service
 public class VeterinaryContextFacadeImpl implements VeterinaryContextFacade {
@@ -36,7 +37,8 @@ public class VeterinaryContextFacadeImpl implements VeterinaryContextFacade {
         }
         var animalIds = new LinkedHashSet<String>();
         appointments.findAll().stream()
-                .filter(appointment -> veterinarianId.equals(appointment.getVeterinarianId().value()))
+                .filter(appointment -> appointment.isScheduled()
+                        && veterinarianId.equals(appointment.getVeterinarianId().value()))
                 .forEach(appointment -> {
                     var rancherId = String.valueOf(appointment.getRancherId().value());
                     appointmentAnimals.findAllByAppointmentId(appointment.getId()).forEach(link -> {
