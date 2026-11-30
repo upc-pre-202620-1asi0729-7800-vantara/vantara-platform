@@ -5,6 +5,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Bounded context IoT (`/api/v1/iot`): collar virtual por animal (activar, quitar, listar), signos vitales en vivo
+  desde un buffer en RAM, estados `NORMAL/WARNING/CRITICAL/NO_SIGNAL/NO_DEVICE` con umbrales de adulto y ternero,
+  episodios de anomalía, resúmenes de 5 minutos con upsert y retención de 7 días, reporte 1h/6h/24h y simulación en
+  el backend (apagada por defecto, escenarios de demo `FEVER`, `TACHYCARDIA`, `NO_SIGNAL`).
+- `AnomalyDetectedIntegrationEvent` como punto de enganche para alertas y citas automáticas.
+- `VeterinaryContextFacade.listAnimalIdsAssignedTo`: el veterinario ve en IoT los animales de sus citas.
+- Al eliminar un animal en livestock se quita su collar.
 - Bounded context IAM completo:
   - `infrastructure`: entidades JPA, converters, assemblers y adaptadores de repositorio con publicación de
     eventos de dominio; BCrypt, JWT (jjwt 0.12.6), seguridad stateless con Spring Security, adaptador de

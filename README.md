@@ -93,6 +93,22 @@ El ranchero se resuelve del token con la ACL de IAM (`IamContextFacade`); no se 
 Mientras livestock no publique lecturas por ranchero, responde `503 REPORT_SOURCE_UNAVAILABLE`.
 Contrato, reglas de cálculo y bloqueos en [docs/reports.md](docs/reports.md).
 
+## API de IoT
+
+| Método y ruta | Acceso | Descripción |
+|---|---|---|
+| `GET /api/v1/iot/vitals` | ganadero / veterinario | Signos vitales en vivo y resumen del hato |
+| `GET /api/v1/iot/animals/{animalId}/vitals` | idem | Detalle en vivo de un animal y anomalías de las últimas 24 h |
+| `GET /api/v1/iot/anomalies` | idem | Episodios de anomalía: `animalId`, `from`, `to`, `severity` |
+| `GET /api/v1/iot/reports?period=1h\|6h\|24h` | idem | Prom/máx/mín de pulso y temperatura y n.º de anomalías por animal |
+| `GET /api/v1/iot/devices` | ganadero | Collares de sus animales |
+| `PUT` / `DELETE /api/v1/iot/devices/{animalId}` | ganadero dueño | Activar / quitar el collar |
+| `POST /api/v1/iot/animals/{animalId}/simulations` | ganadero dueño | Escenario de demo (solo con la simulación activa) |
+
+La telemetría se simula en el backend (`IOT_SIMULATION_ENABLED=true`, apagada por defecto) y solo se guardan
+resúmenes de 5 minutos con 7 días de retención. El veterinario ve los animales de sus citas.
+Contrato, reglas y configuración en [docs/iot.md](docs/iot.md).
+
 ## Pruebas
 
 ```powershell

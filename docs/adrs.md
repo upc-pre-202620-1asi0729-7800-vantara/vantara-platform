@@ -42,3 +42,16 @@ No hay rol administrador, por eso no se expone el listado de usuarios: un usuari
 ## ADR-010: Eventos de dominio
 Los adaptadores de repositorio publican `domainEvents()` con `ApplicationEventPublisher` y luego los limpian.
 Los manejadores que envían correos usan `@TransactionalEventListener(AFTER_COMMIT)`.
+
+## ADR-011: Telemetría IoT simulada y resumida por intervalo
+La telemetría la genera el backend (un solo `@Scheduled`, apagado por defecto con `iot.simulation.enabled`). Las lecturas
+viven solo en un buffer en RAM (60 por animal) y se persiste un resumen por animal cada 5 minutos con clave única
+`(animal_id, interval_start)` y upsert; los resúmenes se borran a los 7 días. Consecuencia: el buffer y la simulación
+son válidos con una sola instancia activa; para escalar se activa la simulación en una instancia o se mueve el buffer a
+un almacén compartido. Cambiar el productor (navegador o collares reales) no toca el dominio.
+
+## ADR-012: Anomalías IoT como episodios
+Una anomalía se guarda por episodio, no por lectura: abre tras 3 lecturas seguidas fuera de rango y se resuelve tras 3
+dentro de rango, por signo vital. Solo puede escalar de advertencia a crítica. Al abrir o escalar a crítica se publica
+`AnomalyDetectedIntegrationEvent` (lenguaje publicado) para que notificaciones y citas reaccionen sin acoplarse a IoT.
+Los contadores viven en memoria; al arrancar se restauran los episodios abiertos desde la base de datos.
