@@ -96,7 +96,7 @@ Errores en el esquema único `{ code, message, details }`. Sin token: `401`.
 | Umbrales adulto | pulso 48-84 (crítico <40 o >110); temperatura 38-39,5 (crítico <37,5 o >40,5) |
 | Umbrales ternero | pulso 70-120 (crítico <55 o >140); temperatura 38,5-39,5 (crítico <38 o >40,5) |
 | Ternero | `hoy < fechaNacimiento + 6 meses` (misma regla que livestock y la web app) |
-| Estado | sin collar activo `NO_DEVICE`; collar `OFFLINE`, sin lectura o lectura de más de 120 s `NO_SIGNAL`; si no, el peor valor |
+| Estado | sin collar activo `NO_DEVICE`; collar `OFFLINE`, señal 0, sin lectura o lectura de más de 120 s `NO_SIGNAL`; si no, el peor valor |
 | Resumen del hato | `monitored` cuenta solo animales con collar activo |
 | Reporte | animales que tienen o tuvieron collar; promedio ponderado por muestras, máx de máximos, mín de mínimos, más el intervalo abierto en RAM |
 | Escenarios demo | `FEVER` (temperatura sobre el límite crítico, pulso +14), `TACHYCARDIA` (pulso sobre el límite crítico), `NO_SIGNAL` (el collar deja de transmitir); duran 24 lecturas (~2 min) |

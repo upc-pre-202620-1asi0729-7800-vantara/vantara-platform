@@ -2,6 +2,7 @@ package com.vantara.platform.iot.domain.services;
 
 import com.vantara.platform.iot.domain.model.aggregates.IotDevice;
 import com.vantara.platform.iot.domain.model.valueobjects.DeviceStatus;
+import com.vantara.platform.iot.domain.model.valueobjects.DeviceTelemetry;
 import com.vantara.platform.iot.domain.model.valueobjects.VitalReading;
 import com.vantara.platform.iot.domain.model.valueobjects.VitalStatus;
 import com.vantara.platform.iot.domain.model.valueobjects.VitalThresholds;
@@ -36,13 +37,14 @@ public class VitalStatusResolver {
      * @param thresholds      thresholds of the animal
      * @param now             reference instant
      */
-    public VitalStatus resolve(IotDevice device, DeviceStatus liveStatus, VitalReading latest,
+    public VitalStatus resolve(IotDevice device, DeviceTelemetry telemetry, VitalReading latest,
                                VitalThresholds thresholds, Instant now) {
         if (device == null || !device.isActive()) {
             return VitalStatus.NO_DEVICE;
         }
-        var status = liveStatus != null ? liveStatus : device.getStatus();
-        if (status == DeviceStatus.OFFLINE || latest == null) {
+        var connection = telemetry != null ? telemetry : device.telemetry();
+        var status = connection.status();
+        if (status == DeviceStatus.OFFLINE || connection.signal() == 0 || latest == null) {
             return VitalStatus.NO_SIGNAL;
         }
         if (Duration.between(latest.recordedAt(), now).compareTo(staleAfter) > 0) {

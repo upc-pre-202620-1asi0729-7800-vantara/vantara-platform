@@ -171,7 +171,7 @@ public class IotQueryServiceImpl implements IotQueryService {
         var telemetry = active ? liveVitals.telemetry(animal.animalId()).orElse(device.telemetry()) : null;
         var latest = active ? liveVitals.latest(animal.animalId()).orElse(null) : null;
         List<VitalReading> series = active ? liveVitals.series(animal.animalId()) : List.of();
-        var status = statusResolver.resolve(device, telemetry == null ? null : telemetry.status(), latest, thresholds, now);
+        var status = statusResolver.resolve(device, telemetry, latest, thresholds, now);
         return new AnimalVitals(animal, device, telemetry, latest, status, ageGroup, thresholds, series, recent);
     }
 
