@@ -32,7 +32,7 @@ public class VitalStatusResolver {
 
     /**
      * @param device          collar of the animal, or {@code null}
-     * @param liveStatus      live connection status of the collar, or {@code null} to use the stored one
+     * @param telemetry       live connection data of the collar, or {@code null} to use the stored data
      * @param latest          latest live reading, or {@code null}
      * @param thresholds      thresholds of the animal
      * @param now             reference instant

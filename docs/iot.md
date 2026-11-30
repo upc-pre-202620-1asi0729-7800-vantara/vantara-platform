@@ -15,7 +15,7 @@ Diseño completo y decisiones en `proyecto/PROMPT-IOT-BACKEND.md` (secciones 1.3
 - Las anomalías son **episodios**: abren tras 3 lecturas seguidas fuera de rango y se resuelven tras 3 dentro de rango.
   Un episodio puede escalar de `WARNING` a `CRITICAL`. Una anomalía crítica fuerza el volcado inmediato del intervalo.
 - Al confirmar un episodio (o al escalar a crítico) se publica `AnomalyDetectedIntegrationEvent`, punto de enganche para
-  la cita automática (Fase 12, no implementada aquí).
+  la atención veterinaria automática de episodios críticos.
 - **Alerta al ganadero (Fase 9):** `notifications` escucha el evento después del commit y crea un `HEALTH_ALERT` para el
   ganadero dueño, **también para advertencias**: un aviso al confirmarse el episodio y otro si escala a crítico.
   La notificación apunta al animal (`relatedEntity = Animal/<animalId>`); un fallo al notificar nunca deshace la anomalía.
@@ -141,3 +141,29 @@ Volumen: 12 collares ≈ 3.500 resúmenes/día, ≈ 25.000 filas con 7 días de 
 - Apagado ordenado: `@PreDestroy` vuelca los intervalos abiertos; dar al menos 30 s de gracia al detener.
 - Logs solo de transiciones (collar activado o quitado, episodio abierto, escalado o resuelto) y errores.
 - Fuera de demo, dejar la simulación apagada.
+
+
+## Atención veterinaria automática
+
+Al abrir un episodio `CRITICAL` o escalar de `WARNING` a `CRITICAL`, el backend busca citas anteriores del mismo
+animal y ganadero. Elige la más reciente cuyo veterinario sigue habilitado para iniciar sesión, tiene rol veterinario
+y perfil; ante empate usa el identificador de cita. No selecciona profesionales sin relación previa. La cita se crea
+con `origin = IOT`, estado `scheduled`, fecha `scheduledAt` igual a la detección del episodio en UTC y el ganadero
+como solicitante; se enlaza el animal y se notifica al veterinario asignado con `relatedEntity = Appointment/<id>`.
+
+Si no existe un profesional elegible, se persiste `PENDING_ASSIGNMENT` y se avisa al ganadero; no se crea cita ni se
+notifica a ningún veterinario. La decisión queda en `iot_cares`, con clave primaria `anomaly_id` y referencia opcional
+a la cita. **No existe todavía una interfaz de consulta o resolución de esta cola**: la notificación avisa al ganadero,
+pero una cita creada manualmente no actualiza automáticamente la decisión pendiente.
+
+La ingesta bloquea el collar en la base de datos y comprueba los episodios abiertos antes de crear uno. El procesador
+bloquea la anomalía y usa su identificador como clave única de atención; los reintentos del mismo episodio no crean
+otra cita, incluso si la anterior se completa o cancela. Una anomalía resuelta seguida por un episodio nuevo tiene un
+identificador distinto. La anomalía, decisión, cita, vínculo y aviso veterinario participan en la transacción de ingesta;
+un fallo los revierte. La alerta anterior del ganadero conserva su propia transacción posterior al commit. Los contadores
+de confirmación y resolución siguen en memoria: se mantiene la restricción de una sola instancia simuladora y no se
+promete coordinación completa de lecturas entre múltiples instancias.
+
+**Contrato:** `GET /api/v1/appointments` puede devolver el nuevo valor `IOT` en el campo `origin` existente, sin cambios
+estructurales. El origen `IOT` está reservado para citas automáticas y no se admite al crear una cita por POST. El cliente debe aceptar ese valor para identificarlo y mostrarlo; las notificaciones y la asociación de
+animales usan sus endpoints existentes. No se cambió el valor predeterminado de `IOT_SIMULATION_ENABLED`.
