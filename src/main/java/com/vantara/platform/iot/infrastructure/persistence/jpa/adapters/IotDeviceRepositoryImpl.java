@@ -37,6 +37,11 @@ public class IotDeviceRepositoryImpl implements IotDeviceRepository {
     }
 
     @Override
+    public Optional<IotDevice> lockByAnimalId(AnimalId animalId) {
+        return persistenceRepository.findLockedByAnimalId(animalId.animalId()).map(IotDevicePersistenceAssembler::toDomainFromPersistence);
+    }
+
+    @Override
     public List<IotDevice> findAllByAnimalIds(Collection<AnimalId> animalIds) {
         if (animalIds.isEmpty()) {
             return List.of();

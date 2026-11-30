@@ -5,5 +5,6 @@ package com.vantara.platform.veterinaryandhealth.domain.model.valueobjects;
  */
 public enum AppointmentOrigin {
     RANCHER_REQUEST,
+    IOT,
     TECHNICAL_VISIT
 }

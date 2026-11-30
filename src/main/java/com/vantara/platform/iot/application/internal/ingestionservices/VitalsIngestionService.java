@@ -25,6 +25,10 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -54,6 +58,7 @@ public class VitalsIngestionService {
     private final IotProperties properties;
     private final VitalSignsEvaluator evaluator = new VitalSignsEvaluator();
     private final AnomalyEpisodeTracker tracker;
+    private final Set<AnimalId> restoreAfterRollback = ConcurrentHashMap.newKeySet();
 
     public VitalsIngestionService(
             IotDeviceRepository deviceRepository,
@@ -97,6 +102,18 @@ public class VitalsIngestionService {
     @Transactional
     public synchronized void ingest(IotDevice device, AgeGroup ageGroup, DeviceTelemetry telemetry, VitalReading reading) {
         var animalId = device.getAnimalId();
+        deviceRepository.lockByAnimalId(animalId)
+                .orElseThrow(() -> new IllegalStateException("IoT device no longer exists"));
+        if (restoreAfterRollback.remove(animalId)) {
+            tracker.forget(animalId);
+            anomalyRepository.findAllOpenByAnimalId(animalId).forEach(anomaly -> tracker.restoreOpen(
+                    animalId, new Deviation(anomaly.getType(), anomaly.getSeverity(), anomaly.getPeakValue())));
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCompletion(int status) {
+                if (status != STATUS_COMMITTED) restoreAfterRollback.add(animalId);
+            }
+        });
         var lastSeenAt = reading != null
                 ? reading.recordedAt()
                 : liveVitals.telemetry(animalId).map(DeviceTelemetry::lastSeenAt).orElse(device.getLastSeenAt());
@@ -177,6 +194,14 @@ public class VitalsIngestionService {
         var animalId = device.getAnimalId();
         switch (transition.kind()) {
             case OPENED -> {
+                // Another process may have opened the same vital-sign episode while this tracker was counting.
+                var existing = findOpen(animalId, transition.vitalSign());
+                if (existing.isPresent()) {
+                    var anomaly = existing.get();
+                    boolean escalated = anomaly.escalate(transition.deviation(), at);
+                    anomalyRepository.save(anomaly);
+                    return escalated;
+                }
                 var anomaly = anomalyRepository.save(
                         IotAnomaly.open(animalId, device.getRancherId(), transition.deviation(), at));
                 LOGGER.info("IoT anomaly {} opened: animal {}, {} {}", anomaly.getId(), animalId.animalId(),

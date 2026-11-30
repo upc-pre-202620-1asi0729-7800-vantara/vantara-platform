@@ -17,6 +17,9 @@ public interface IotDeviceRepository {
 
     Optional<IotDevice> findByAnimalId(AnimalId animalId);
 
+    /** Serializes ingestion for this animal until the current transaction completes. */
+    Optional<IotDevice> lockByAnimalId(AnimalId animalId);
+
     /**
      * @return the collars of the given animals, active or not
      */

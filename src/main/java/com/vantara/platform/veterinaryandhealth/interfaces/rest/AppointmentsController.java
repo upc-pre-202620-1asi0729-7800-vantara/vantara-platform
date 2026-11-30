@@ -11,6 +11,7 @@ import com.vantara.platform.veterinaryandhealth.application.commandservices.Vete
 import com.vantara.platform.veterinaryandhealth.application.internal.authorization.VeterinaryAuthorizationService;
 import com.vantara.platform.veterinaryandhealth.application.queryservices.VeterinaryAndHealthQueryService;
 import com.vantara.platform.veterinaryandhealth.domain.model.queries.GetAllAppointmentsQuery;
+import com.vantara.platform.veterinaryandhealth.domain.model.valueobjects.AppointmentOrigin;
 import com.vantara.platform.veterinaryandhealth.domain.model.queries.GetAppointmentByIdQuery;
 import com.vantara.platform.veterinaryandhealth.interfaces.rest.resources.AppointmentResource;
 import com.vantara.platform.veterinaryandhealth.interfaces.rest.resources.CreateAppointmentResource;
@@ -171,6 +172,9 @@ public class AppointmentsController {
                 authenticatedUserId
         );
 
+        if (command.origin() == AppointmentOrigin.IOT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "IoT origin is reserved for automatic appointments");
+        }
         var result = commandService.handle(command);
 
         return ResponseEntityAssembler.toResponseEntityFromResult(

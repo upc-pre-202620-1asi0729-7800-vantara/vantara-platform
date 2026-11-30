@@ -1,6 +1,8 @@
 package com.vantara.platform.iot.infrastructure.persistence.jpa.repositories;
 
 import com.vantara.platform.iot.infrastructure.persistence.jpa.entities.IotDevicePersistenceEntity;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -13,6 +15,9 @@ import java.util.Optional;
  */
 @Repository
 public interface IotDevicePersistenceRepository extends JpaRepository<IotDevicePersistenceEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<IotDevicePersistenceEntity> findLockedByAnimalId(String animalId);
 
     Optional<IotDevicePersistenceEntity> findByAnimalId(String animalId);
 
